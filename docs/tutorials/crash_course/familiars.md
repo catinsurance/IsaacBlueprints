@@ -393,24 +393,42 @@ Adding one can be done in two steps.
 2. Call [EntityFamiliar:MoveDelayed](https://wofsauge.github.io/IsaacDocs/rep/EntityFamiliar.html#movedelayed) on `MC_FAMILIAR_UPDATE` with the number of game frames the movement should be delayed by relative to its parent. The first familiar will delay its movements relative to the player's movements, while extra familiars will delay it relative to the last familiar's movements.
 
 ```Lua
-local NUM_DELAY_FRAMES = 30
+local game = Game()
+--Amount of frames the familiar's movements are delayed from the player's. 30 frames = 1 second
+local MOVE_DELAY = 30
 
---MC_FAMILIAR_INIT passes the familiar its initializing.
+local function clamp(value, min, max)
+	-- this is actually faster than math.min(math.max)
+	if value < min then
+		return min
+	elseif value > max then
+		return max
+	else
+		return value
+	end
+end
+
+---@param familiar EntityFamiliar
 function mod:FamiliarInit(familiar)
 	--Register the delayed familiar.
 	familiar:AddToDelayed()
 end
 
 --MC_FAMILIAR_INIT is the INIT callback for familiars. It accepts an optional argument to only run for your familiar variant.
-mod:AddCallback(ModCallbacks.MC_FAMILIAR_INIT, mod.FamiliarInit, FRIEND_FRANKIE_FAMILIAR)
+mod:AddCallback(ModCallbacks.MC_FAMILIAR_INIT, mod.FamiliarInit, FAMILIAR_VARIANT)
 
 --MC_FAMILIAR_UPDATE passes the familiar its updating.
+---@param familiar EntityFamiliar
 function mod:FamiliarUpdate(familiar)
-	familiar:MoveDelayed(NUM_DELAY_FRAMES)
+	--When the familiar first enters the room, it still remembers the last X amount of frames of Isaac's position, and thus is very wonky for room transitions.
+	--We want to make the follower instead delay its movement based on the room frame, up until it reaches our target MOVE_DELAY
+	--This isn't a perfect solution but it gets the job done.
+	local roomFrame = game:GetRoom():GetFrameCount()
+	familiar:MoveDelayed(clamp(roomFrame, 1, MOVE_DELAY))
 end
 
 --MC_FAMILIAR_UPDATE is the UPDATE callback for familiars. It accepts an optional argument to only run for your familiar variant.
-mod:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, mod.FamiliarUpdate, FRIEND_FRANKIE_FAMILIAR)
+mod:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, mod.FamiliarUpdate, FAMILIAR_VARIANT)
 ```
 
 <p align="center">
