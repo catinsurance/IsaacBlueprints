@@ -81,7 +81,7 @@ function mod:OnPeffectUpdate(player)
 		and not data.QueueMyItemPickup
 	then
 		data.QueueMyItemPickup = numItem
-	--Check that the player is no longer holding an item and that the queue for.
+	--Check that the player is no longer holding an item and that the data for your initial pickup is present.
 	elseif not heldItem and data.QueueMyItemPickup then
 		--Double-check the item actually made it into Isaac's inventory.
 		if numItem > data.QueueMyItemPickup then
