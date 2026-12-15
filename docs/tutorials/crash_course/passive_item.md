@@ -39,7 +39,7 @@ For every XML file, there is a tag that goes from the start of the file to the e
 		Only the `name` variable is required to create an item, but `description`, `gfx`, and `quality` should be populated for a typical item. All other variables are optional.
 	| Variable Name | Possible Values | Description |
 	|:--|:--|:--|
-	| id | int | Used for associating [costumes](./costumes.md) and death portrait/collection page sprites with an item. |
+	| id | int | Used for associating [costumes](./costumes.md) and death portrait/collection page sprites with an item. Can define ids starting from `0`, and different types of items have their own self-contained ids without conflicting with other types, being collectibles (passive, active, familiar) and trinkets. :modding-repentogon: This is also true for REPENTOGON's [null items](https://repentogon.com/xml/items.html#null-items). **ids also do not conflict with other mods nor the vanilla game; they are entirely local to your mod's XMLs**. |
 	| cache | string | The game keeps track of Isaac's stats with a cache so that they don't need to be recalculated constantly. Put in names for different caches with a space between to tell the game to trigger a re-evaluation for those caches when this item is collected or lost. Possible values: [firedelay, damage, speed, range, tearcolor, tearflag, color, size, shotspeed, all, luck, flying, weapon, familiars]. |
 	| name | string | Name of the item. Also used as an identifier for your item. |
 	| description | string | Description of the item as it appears when collected by Isaac. |

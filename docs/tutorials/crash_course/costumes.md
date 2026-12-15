@@ -17,11 +17,14 @@ tags:
 
 Costumes are the extra layers of sprites that are added onto Isaac to change his appearance. Costumes can be given from items, characters, and even directly under some circumstances. This tutorial will cover how to create and add your own custom costumes.
 
+???+ warning "Item Costumes vs Character Costumes"
+	The video below explicitly covers creating a costume and linking it to an item. Most of the tutorial is still relevant, only requiring a different approach once it reaches the section on XML implementation. There is a different method involved with attaching them to a character. See [this section](#adding-a-character-specific-costume) for more information.
+
 ## Video tutorial
 [![Costumes | Youtube Tutorial](https://img.youtube.com/vi/2cKjHutPIBk/0.jpg)](https://youtu.be/2cKjHutPIBk "Video tutorial")
 
 ## Creating a costume
-All costumes require a `.anm2` file. When creating your costume, it is easiest to reference, copy, or modify an existing costume from the game, as it will already have all the layers and frames laid out for you. For example, if you're trying to make a costume that gives Isaac a hat, you could reference something like Black Candle's costume (located in `resources/gfx/characters/260_blackcandle.anm2`). You can find costume `.anm2` files inside `resources/gfx/characters/` after [extracting the game's resources](creating_a_mod.md/#extracting-the-games-resources).
+All costumes require a `.anm2` file. When creating your costume, it is easiest to reference, copy, or modify an existing costume from the game, as it will already have all the layers and frames laid out for you. For example, if you're trying to make a costume that gives Isaac a hat, you could reference something like Black Candle's costume (`260_blackcandle.anm2`), or more commonly for character costumes, you can reference a costume such as Magdalene's hair (`character_002_magdalenehead.anm2`). You can find costume `.anm2` files inside `resources/gfx/characters/` after [extracting the game's resources](creating_a_mod.md/#extracting-the-games-resources).
 
 Each animation in a costume corresponds to an animation in the player `.anm2` file (`resources/gfx/001.000_player.anm2`). Each keyframe in this animation corresponds to that keyframe of the player. For example, if creating a costume that affects Isaac's body, you will want to create animations for each directional walk animation in the player `.anm2` file, and copy the keyframes from those.
 
@@ -51,7 +54,7 @@ All of the game's costumes work via **layers**. A costume can occupy one or more
 
 [You can find a spreadsheet documenting every costume and the layers they occupy by clicking here.](https://docs.google.com/spreadsheets/d/1NGa3IARRSvs5XF9lxbYWFnbI77xO1m2YYaKEoB6OyVI/edit?gid=0#gid=0)
 
-A costume can have any combinations of these layers. Any layers not a part of this list will not appear on Isaac.
+A costume can have any combinations of these layers. **Any layers not a part of this list will not appear on Isaac**.
 
 If two costumes that occupy the same layer are added onto Isaac, only the one with the highest `priority` will be rendered. If two costumes of equal priority occupy the same layer, then only the one that was added most recently will render. Priorities are defined in the `costumes2.xml` file.
 
@@ -77,25 +80,38 @@ All costumes entries are defined in a [costumes2.xml](https://wofsauge.github.io
 </costumes>
 ```
 
-When defining a costume inside of a `costumes` root tag, your `costume` is required to have at least a `anm2path` property and a `type` property.
+Defining a costume is done with the `costume` child node. Below are all the available variables:
 
-- The `anm2path` tag holds the path to your costume, starting from the `anm2root` property in the root `costumes` tag.
-- The `type` tag tells the game what type of costume you're creating. There are 5 types of costumes:
-	- `passive` costumes will be added when a passive item is added to Isaac's inventory (after Isaac is done holding it over his head), and will be removed automatically if the passive item is lost.
-	- `familiar` costumes function the same as `passive` costumes, but for items defined as familiars in `items.xml`.
-	- `active` costumes will be added when an active item is used, and will be removed automatically upon entering a new room.
-	- `trinket` costumes will be added when a trinket is added to Isaac's inventory (after Isaac is done holding it over his head), and will be removed automatically if the trinket is dropped.
-	- `none` costumes are known as "null costumes", and must be applied manually through code.
+???- info "`costume` tag variables"
+	???+ note
+		`anm2path` and `type` are required. All other variables are optional.
+	|Variable|Possible values|Description|
+	|:--|:--|:--|
+	| anm2path | string | File path to your costume's anm2 file, starting from the `anm2root` property in the root `costumes` tag. Don't forget to actually define `.anm2` at the end! |
+	| type | string | The desired behaviour for when the costume should be applied. See possible values below:<br>- `passive`: Added when a passive item is added to Isaac's inventory, and will be removed automatically if the passive item is removed.<br>- `familiar`: Identical to `passive` costumes, but for items defined as familiars in `items.xml`.<br>- `active`: Costumes will be added when an active item is used, and will be removed automatically upon entering a new room.<br>- `trinket`: Added when a trinket is added to Isaac's inventory, and will be removed automatically if the trinket is dropped.<br>- `none`: More commonly known as "null costumes", they must be applied manually with Lua code. Defining an `id` for these costumes is pointless unless you have :modding-repentogon: REPENTOGON, where you can attach them to [null items](https://repentogon.com/xml/items.html#null-items) and [characters](#xml-repentogon). |
+	| id | number | The unique ID local to your mod for use in other XML files to link it to your costume. Matching `id` with the `id` of an item or trinket inside the [items.xml](https://wofsauge.github.io/IsaacDocs/rep/xml/items.html) file will have the costume apply once you gain the respective item. |
+	| priority | int | The priority of the costume if it were to have a layer than conflicts with a different costume's layer (see [costume layers](#costume-layers)).
+	| overwriteColor | int | If a costume should override the player's [skin color](wofsauge.github.io/IsaacDocs/rep/enums/SkinColor.html) with the `skinColor` property.
+	| skinColor | int | [The id of the skin color](wofsauge.github.io/IsaacDocs/rep/enums/SkinColor.html) that the player's skin will be changed to.
+	| hasSkinAlt | bool | If a costume has alternate spritesheets depending on the skin color of the player. These spritesheets should be in the same folder as the original spritesheet, but with a different suffix to its file name. This suffix correspond to the skin color the spritesheet is for. The skin colors are `_black`, `_blue`, `_green`, `_grey`, `_red`, and `_white` (example: a spritesheet at `gfx/characters/costumes/face.png`, with an alternate spritesheet for the red skin color at `gfx/characters/costumes/face_red.png`).
+	| forceBodyColor | int | Forces the body color to be the defined [skin color](wofsauge.github.io/IsaacDocs/rep/enums/SkinColor.html).
+	| forceHeadColor | int | Forces the head color to be the defined [skin color](wofsauge.github.io/IsaacDocs/rep/enums/SkinColor.html).
+	| isFlying | bool | defines if the costume is meant for something that grants flight.
+	| hasOverlay | bool | defines is a costume is using an overlay effect, also known as an [animated costume](#animated-costumes).
+
 
 ```xml
 <costumes anm2root="gfx/characters/">
-    <costume anm2path="some_passive_costume.anm2" type="passive" />
-    <costume anm2path="some_familiar_costume.anm2" type="familiar" />
-    <costume anm2path="some_active_costume.anm2" type="active" />
-    <costume anm2path="some_trinket_costume.anm2" type="trinket" />
+    <costume id="0" anm2path="some_passive_costume.anm2" type="passive" />
+    <costume id="1" anm2path="some_familiar_costume.anm2" type="familiar" />
+    <costume id="2" anm2path="some_active_costume.anm2" type="active" />
+    <costume id="0" anm2path="some_trinket_costume.anm2" type="trinket" />
     <costume anm2path="some_null_costume.anm2" type="none" />
 </costumes>
 ```
+
+???+ info "Different ID groups"
+	You can have the same IDs for different types of costumes identically to how it functions for items defined in your mod. Collectibles (passive, familiar, active), trinkets, and null costumes can each have their own IDs assigned without conflicting with other costume types.
 
 ???- info "Applying null costumes"
 	To apply a null costume, you must get its ID using [`Isaac.GetCostumeIdByPath("filePath")`](https://wofsauge.github.io/IsaacDocs/rep/Isaac.html#getcostumeidbypath), and apply it on the player with [`EntityPlayer:AddNullCostume(costumeId)`](https://wofsauge.github.io/IsaacDocs/rep/EntityPlayer.html#addnullcostume).
@@ -112,15 +128,6 @@ When defining a costume inside of a `costumes` root tag, your `costume` is requi
 	```
 
 There are some additional properties you can add to your `costume` tag for extra customization.
-
-- `priority` defines the priority of the costume if it were to have a layer than conflicts with a different costume's layer (see [costume layers](#costume-layers)).
-- `overwriteColor` defines if a costume should override the player's **skin color** with the `skinColor` property.
-- `skinColor` defines [the id](https://wofsauge.github.io/IsaacDocs/rep/enums/SkinColor.html) of the skin color that the player's skin will be changed to.
-- `hasSkinAlt` defines if a costume has alternate spritesheets depending on the **skin color** of the player. These spritesheets should be in the same folder as the original spritesheet, but with a different suffix to its file name. This suffix correspond to the skin color the spritesheet is for. The skin colors are `_black`, `_blue`, `_green`, `_grey`, `_red`, and `_white` (example: a spritesheet at `gfx/characters/costumes/face.png`, with an alternate spritesheet for the red skin color at `gfx/characters/costumes/face_red.png`).
-- `forceBodyColor` defines if a costume will always force the body color to be the defined skin color.
-- `forceHeadColor` defines if a costume will always force the head color to be the defined skin color.
-- `isFlying` defines if the costume is meant for something that grants flight.
-- `hasOverlay` defines is a costume is using an **overlay effect**, also known as an [animated costume](#animated-costumes).
 
 ### Adding a character-specific costume replacement
 Some characters have unique head shapes or faces, and may require alternate spritesheets for certain costumes in order to make them look natural. These character-specific variants are added through **costume suffix folders**.
