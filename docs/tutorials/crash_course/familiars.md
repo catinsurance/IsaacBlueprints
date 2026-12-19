@@ -387,18 +387,22 @@ With that, your orbital is finished!
 
 Delayed familiars are familiars that follow the player's exact movements on a specific delay.
 
-Adding one can be done in two steps.
+Adding one can be done in three steps.
 
 1. Call [EntityFamiliar:AddToDelayed](https://wofsauge.github.io/IsaacDocs/rep/EntityFamiliar.html#addtodelayed) on `MC_FAMILIAR_INIT`.
 2. Call [EntityFamiliar:MoveDelayed](https://wofsauge.github.io/IsaacDocs/rep/EntityFamiliar.html#movedelayed) on `MC_FAMILIAR_UPDATE` with the number of game frames the movement should be delayed by relative to its parent. The first familiar will delay its movements relative to the player's movements, while extra familiars will delay it relative to the last familiar's movements.
+3. This final step depends on if you're using :modding-repentogon: REPENTOGON or not. Currently, when the familiar first enters the room, it still remembers the last X amount of frames of Isaac's position, and thus is very wonky for room transitions. Our ability to properly fix this issue is determined by whether or not you're using REPENTOGON. They both have similar results, but REPENTOGON has the "proper" fix the same way vanilla delayed familiars handle it.
+
+Without REPENTOGON:
 
 ```Lua
 local game = Game()
 --Amount of frames the familiar's movements are delayed from the player's. 30 frames = 1 second
 local MOVE_DELAY = 30
 
+---Will force `value` to be between `min` and `max`
 local function clamp(value, min, max)
-	-- this is actually faster than math.min(math.max)
+	---This is actually faster than math.min(math.max)
 	if value < min then
 		return min
 	elseif value > max then
@@ -418,10 +422,11 @@ end
 mod:AddCallback(ModCallbacks.MC_FAMILIAR_INIT, mod.FamiliarInit, FAMILIAR_VARIANT)
 
 --MC_FAMILIAR_UPDATE passes the familiar its updating.
+--Fix movement of delayed familiars when entering a new room.
 ---@param familiar EntityFamiliar
 function mod:FamiliarUpdate(familiar)
-	--When the familiar first enters the room, it still remembers the last X amount of frames of Isaac's position, and thus is very wonky for room transitions.
-	--We want to make the follower instead delay its movement based on the room frame, up until it reaches our target MOVE_DELAY
+	--Make the follower instead delay its movement based on the room frame, up until it reaches our target MOVE_DELAY.
+	--This forces the familiar to follow Isaac extremely closely upon initially entering a room.
 	--This isn't a perfect solution but it gets the job done.
 	local roomFrame = game:GetRoom():GetFrameCount()
 	familiar:MoveDelayed(clamp(roomFrame, 1, MOVE_DELAY))
@@ -429,6 +434,42 @@ end
 
 --MC_FAMILIAR_UPDATE is the UPDATE callback for familiars. It accepts an optional argument to only run for your familiar variant.
 mod:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, mod.FamiliarUpdate, FAMILIAR_VARIANT)
+```
+:modding-repentogon: With REPENTOGON:
+
+```Lua
+local game = Game()
+--Amount of frames the familiar's movements are delayed from the player's. 30 frames = 1 second
+local MOVE_DELAY = 30
+
+---@param familiar EntityFamiliar
+function mod:FamiliarInit(familiar)
+	--Register the delayed familiar.
+	familiar:AddToDelayed()
+end
+
+--MC_FAMILIAR_INIT is the INIT callback for familiars. It accepts an optional argument to only run for your familiar variant.
+mod:AddCallback(ModCallbacks.MC_FAMILIAR_INIT, mod.FamiliarInit, FAMILIAR_VARIANT)
+
+--MC_FAMILIAR_UPDATE passes the familiar its updating.
+---@param familiar EntityFamiliar
+function mod:FamiliarUpdate(familiar)
+	familiar:MoveDelayed(MOVE_DELAY)
+end
+
+--MC_FAMILIAR_UPDATE is the UPDATE callback for familiars. It accepts an optional argument to only run for your familiar variant.
+mod:AddCallback(ModCallbacks.MC_FAMILIAR_UPDATE, mod.FamiliarUpdate, FAMILIAR_VARIANT)
+
+--Fix movement of delayed familiars when entering a new room.
+function mod:ResetMoveOnNewRoom()
+	for _, ent in ipairs(Isaac.FindByType(EntityType.ENTITY_FAMILIAR, FAMILIAR_VARIANT)) do
+		local familiar = ent:ToFamiliar()
+		--Setting a delayed familiar's MoveDelay to -1 will reset the "delay history" to only have the player's current position.
+		familiar:SetMoveDelayNum(-1)
+	end
+end
+
+mod:AddCallback(ModCallbacks.MC_POST_NEW_ROOM, mod.ResetMoveOnNewRoom)
 ```
 
 <p align="center">
