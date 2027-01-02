@@ -191,7 +191,7 @@ There is no performance benefit to using these over the classic syntax. Just use
 
 ## Safe navigation operator
 
-The safe navigation operator `?.` performs conditional evaluation for indexing or calls. So, `?.` checks that what is on its left side is not `nil` before continuing, otherwise stopping and never running the right side.
+The safe navigation operator `?.` performs conditional evaluation for indexing or calls. So, `?.` checks that what is on its left side is not `nil` before continuing, otherwise stopping and never indexing or calling with the right side.
 
 This allows you to call or index a class or table in a concise manner, without needing to check if the index is `nil` first.
 
@@ -200,7 +200,7 @@ This allows you to call or index a class or table in a concise manner, without n
 -- The below example sets b to nil.
 local a = {}
 
-local b = a?.c.d
+local b = a.c?.d
 print(b) -- Prints nil
 
 
@@ -211,7 +211,7 @@ local a = {
 	}
 }
 
-local b = a?.c.d
+local b = a.c?.d
 print(b) -- Prints "Hi!"
 ```
 
@@ -232,9 +232,26 @@ For method calls, the safe navigation operator syntax will look something like t
 -- Assume we have an "entity" variable, but we don't know if it's casted to an EntityNPC or not.
 -- This will only print if the entity has the IsChampion method (meaning it must be an EntityNPC).
 -- Then, it will only print if IsChampion is true.
+-- Notice how the safe navigation operator is put before the "()" rather than the ":".
 if entity:IsChampion?.() then
 	print("This entity is a champion!")
 end
+```
+
+This also works for non-method functions.
+
+```lua
+local a = {
+	b = {
+		c = function (str)
+			print(str)
+		end,
+	}
+}
+
+-- Prints "Hi!" only if "c" exists
+a.b.c?.("Hi!") -- Prints "Hi!"
+
 ```
 
 `?.` can be used in all places that `.` can be used. The following is a table showing all places that the `?.` operator can be put in that have unique behavior.
@@ -247,7 +264,7 @@ end
 	| a?.{...} | if a then a{...} end | Calls a function with a table argument IF `a` exists.  |
 	| a?.:method(...) | if a then a:method(...) end | Calls a method IF `a` exists. |
 	| a:method?.(...) | if a.method then a:method(...) end | Calls a function IF `method` exists. |
-	| a?.method?.(...) | if a and a.method then a:method(...) end | Calls a function IF **both** exist. |
+	| a?.:method?.(...) | if a and a.method then a:method(...) end | Calls a function IF **both** exist. |
 
 
 ## Nil coalescing operator
