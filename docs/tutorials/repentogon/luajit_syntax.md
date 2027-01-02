@@ -254,9 +254,11 @@ a.b.c?.("Hi!") -- Prints "Hi!"
 
 ```
 
-`?.` can be used in all places that `.` can be used. The following is a table showing all places that the `?.` operator can be put in that have unique behavior.
+`?.` can be used in all places that `.` can be used.
 
-???+ info "Safe navigation operator valid uses"
+???+ info "Safe navigation operator valid uses with unique behavior"
+	The following is a table showing all places that the `?.` operator can be put in that have unique behavior.
+
 	|Safe navigation|Original expression|Purpose|
 	|:--|:--|:--|
 	| a?.(...) | if a then a(...) end | Calls a function IF `a` exists. |
